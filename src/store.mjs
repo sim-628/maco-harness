@@ -20,7 +20,7 @@ const schema = [
 
 export function taskView(t) {
   const {id, runId, profile, mailboxId, state, version, priority, createdAt, updatedAt, error, waitingOperationId, waitingExternalId, waitingInteractionId, timeZone, context} = t
-  return {taskId:id, runId, conversationId:t.conversationId || 'primary', modelProfile:profile, mailboxId,
+  return {taskId:id, runId, modelProfile:profile, mailboxId,
     mailboxIds:t.mailboxIds || (mailboxId ? [mailboxId] : []),connectorIds:t.connectorIds || [],assetIds:t.assetIds || [],allowHosted:t.allowHosted===true,readOnly:t.readOnly===true,
     state, taskVersion:version, priority, createdAt, updatedAt, error, waitingOperationId, waitingExternalId, waitingInteractionId, timeZone, context}
 }

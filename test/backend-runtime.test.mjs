@@ -22,7 +22,7 @@ function fixture(t,{stream,read,env={},fetcher,storage=createStorage()}={}) {
   return {service,records,storage,drain,create:fields=>service.command(cmd('task.create',{modelProfile:profile,...fields}))}
 }
 
-test('a mail-free task pauses for a versioned form and resumes once in the same personal timeline',async t=>{
+test('a mail-free task pauses for a versioned form and resumes once',async t=>{
   let calls=0
   const f=fixture(t,{async *stream({tools,messages}){
     calls++
@@ -44,9 +44,7 @@ test('a mail-free task pauses for a versioned form and resumes once in the same 
   assert.deepEqual(await f.service.command(response),accepted)
   await f.drain()
   assert.equal(f.service.store.getTask(task.taskId).state,'completed');assert.equal(calls,2)
-  const timeline=f.service.timeline()
-  assert.equal(timeline.conversationId,'primary')
-  assert.equal(timeline.messages.at(-1).content,'PDF selected.')
+  assert.equal(f.service.history(task.taskId,Number.MAX_SAFE_INTEGER).messages.at(-1).content,'PDF selected.')
   await assert.rejects(f.service.command(cmd('interaction.respond',{interactionId:waiting.waitingInteractionId,expectedVersion:1,answer:{format:'CSV'}})),{code:'stale_version'})
 })
 

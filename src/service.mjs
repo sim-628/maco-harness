@@ -261,7 +261,7 @@ export class AgentService {
   }
   status() {
     return {service:'maco-harness',version:'0.4.0',protocolVersion:1,
-      deployment:'independent',features:{multiMailbox:true,multiTask:true,conversations:true,
+      deployment:'independent',features:{multiMailbox:true,multiTask:true,conversations:false,
         mailMutations:'provider_api',mailAnalysis:'on_device_sync',history:true,preferences:true,
         interactions:true,workItems:true,scheduledReadOnlyTasks:true,usage:true,assets:this.assets.capabilities(),hosted:this.hosted.capabilities(),
         connectors:{enabled:this.connectors.servers().length>0,servers:this.connectors.servers()},notifications:this.notifications.capabilities()},
@@ -272,14 +272,6 @@ export class AgentService {
     return {...this.store.snapshot(),interactions:this.interactions.list({waiting:true}),
       workItems:this.clientState.workItems({active:true}),executions:this.hosted.list(),
       connectorOperations:this.connectors.operationPage({pending:true})}
-  }
-  timeline({conversationId='primary',before=Number.MAX_SAFE_INTEGER}={}) {
-    identifier(conversationId,'conversation_id')
-    const rows=this.store.rows(`SELECT m.n,m.task,m.data FROM messages m JOIN tasks t ON t.id=m.task
-      WHERE COALESCE(json_extract(t.data,'$.conversationId'),'primary')=? AND m.n<? ORDER BY m.n DESC LIMIT 101`,conversationId,before)
-    const page=rows.slice(0,100).reverse()
-    return {conversationId,messages:page.map(row=>({taskId:row.task,...publicMessage(JSON.parse(row.data))})),
-      nextBefore:rows.length>100 ? page[0].n : null,snapshotCursor:this.store.cursor()}
   }
   async command(body,authorization={}) {
     authorization.assertCurrent?.()

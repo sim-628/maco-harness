@@ -154,7 +154,7 @@ async function fixture(t) {
     }}
 }
 
-test('workerd R2 assets, no-mail tasks and a cross-device conversation survive reconstruction',{timeout:60000},async t=>{
+test('workerd R2 assets and independent cross-device tasks survive reconstruction after timeline retirement',{timeout:60000},async t=>{
   const f=await fixture(t),{login,request,upload,dispatch,counts}=f
   await upload(null,'private input',{status:401})
   const status=await request(login.alice,'status')
@@ -241,12 +241,16 @@ test('workerd R2 assets, no-mail tasks and a cross-device conversation survive r
   assert.equal((await request(login.phone,'commands',answer,202)).interaction.version,2)
   assert.equal((await f.complete(question.taskId)).messages.at(-1).content,'The preference was supplied from the other device.')
   await request(login.alice,'commands',command('interaction.respond',{interactionId:waiting.interactionId,expectedVersion:1,answer:{tone:'detailed'}}),409)
-  const timeline=await request(login.phone,'conversations/main/messages')
-  assert.deepEqual(new Set(timeline.messages.map(item=>item.taskId)),new Set([first.taskId,second.taskId,question.taskId]))
-  assert.ok(timeline.messages.every(item=>!item.toolCalls?.some(call=>'binding' in call)))
-  assert.deepEqual((await request(login.bob,'conversations/main/messages')).messages,[])
-  const conversations=await request(login.phone,'conversations')
-  assert.deepEqual(conversations.conversations.map(item=>[item.id,item.taskCount]),[['main',3]])
+  await request(login.phone,'conversations',undefined,410)
+  await request(login.bob,'conversations/main/messages',undefined,410)
+  await request(null,'conversations',undefined,410)
+  const scheduled=await request(login.phone,'chat',{action:'scheduledMailList'},503)
+  assert.equal(scheduled.error.code,'SCHEDULED_MAIL_UNAVAILABLE')
+  await request(login.phone,'chat',{action:'sendChatMessage'},400)
+  const details=await request(login.phone,'tasks/'+first.taskId)
+  assert.ok(details.messages.length)
+  assert.ok(!('conversationId' in details))
+  assert.equal((await request(login.phone,'status')).features.conversations,false)
   assert.equal(counts.mailReads,0)
   const events=await request(login.phone,'events?after=0')
   assert.ok(events.events.some(item=>item.type==='asset.updated'))

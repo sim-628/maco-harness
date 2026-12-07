@@ -4,7 +4,7 @@ const encoder = new TextEncoder()
 const pick = (value,keys) => Object.fromEntries(keys.filter(key => value?.[key] !== undefined).map(key => [key,value[key]]))
 const data = row => JSON.parse(row.data)
 const receipt = value => pick(value,['status','code','providerId','httpStatus','accepted','at'])
-const task = value => ({...pick(value,['id','runId','conversationId','state','version','priority','createdAt','updatedAt','timeZone']),
+const task = value => ({...pick(value,['id','runId','state','version','priority','createdAt','updatedAt','timeZone']),
   modelProfile:pick(value.profile,['provider','model','effort','connectionId']),
   mailboxIds:value.mailboxIds || (value.mailboxId ? [value.mailboxId] : []),
   connectorIds:value.connectorIds || [],assetIds:value.assetIds || []})
@@ -24,7 +24,7 @@ const sections = [
   {table:'work_items',kind:'work_item',project:row => pick(data(row),['id','title','detail','state','dueAt','taskId','version','createdAt','updatedAt'])},
   {table:'task_schedules',kind:'schedule',project:row => {
     const value=data(row)
-    return {...pick(value,['id','name','message','enabled','intervalMinutes','maxRunsPerDay','timeZone','conversationId','nextAt','version','lastTaskId','lastRunAt','error']),
+    return {...pick(value,['id','name','message','enabled','intervalMinutes','maxRunsPerDay','timeZone','nextAt','version','lastTaskId','lastRunAt','error']),
       modelProfile:pick(value.binding?.profile,['provider','model','effort','connectionId']),mailboxIds:value.binding?.mailboxIds || [],connectorIds:value.binding?.connectorIds || []}
   }},
   {table:'model_usage',kind:'model_usage',project:row => {

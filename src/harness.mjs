@@ -40,12 +40,11 @@ export class Harness {
     this.memory?.observe(t.id,turn.messageId,{profile:t.profile,modelEpoch:t.modelEpoch,authorizationSession:t.authorizationSession})
     return taskView(t)
   }
-  create({message, modelProfile, conversationId = 'primary', authorizationSession, priority = 'foreground', timeZone = 'UTC', ...resources}) {
-    identifier(conversationId,'conversation_id')
+  create({message, modelProfile, authorizationSession, priority = 'foreground', timeZone = 'UTC', ...resources}) {
     requireThat(typeof timeZone === 'string' && timeZone.length < 80, 'invalid_time_zone')
     try { new Intl.DateTimeFormat('en',{timeZone}) } catch { requireThat(false,'invalid_time_zone') }
     requireThat(['foreground','background'].includes(priority), 'invalid_priority')
-    return this.newRun({id:crypto.randomUUID(), version:1, createdAt:Date.now(), priority, timeZone, conversationId, authorizationSession},
+    return this.newRun({id:crypto.randomUUID(), version:1, createdAt:Date.now(), priority, timeZone, authorizationSession},
       this.bind(modelProfile,resources), message)
   }
   stopPending(t) {

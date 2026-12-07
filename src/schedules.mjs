@@ -19,8 +19,8 @@ export class ScheduleService {
     return {schedule:view(value)}
   }
   upsert({id=crypto.randomUUID(),expectedVersion=0,name,message,modelProfile,mailboxIds=[],connectorIds=[],
-    intervalMinutes=1440,nextAt,enabled=true,maxRunsPerDay=4,timeZone='UTC',conversationId='primary'},authorizationSession) {
-    identifier(id,'schedule_id');identifier(conversationId,'conversation_id')
+    intervalMinutes=1440,nextAt,enabled=true,maxRunsPerDay=4,timeZone='UTC'},authorizationSession) {
+    identifier(id,'schedule_id')
     requireThat(typeof name==='string' && name.trim() && name.length<=200,'invalid_schedule_name')
     messageText(message)
     requireThat(Number.isInteger(intervalMinutes) && intervalMinutes>=60 && intervalMinutes<=30*1440,'invalid_schedule_interval')
@@ -34,7 +34,7 @@ export class ScheduleService {
     checkedVersion(expectedVersion,previous?.version || 0)
     requireThat(previous || this.store.one('SELECT COUNT(*) AS n FROM task_schedules').n<32,'schedule_capacity_reached',429)
     const binding=this.harness.bind(modelProfile,{mailboxIds,connectorIds,allowHosted:false,readOnly:true})
-    return this.save({id,name,message,binding,enabled,intervalMinutes,maxRunsPerDay,timeZone,conversationId,nextAt:due,
+    return this.save({id,name,message,binding,enabled,intervalMinutes,maxRunsPerDay,timeZone,nextAt:due,
       authorizationSession,version:(previous?.version || 0)+1,day:previous?.day ?? 0,runsToday:previous?.runsToday || 0,
       lastTaskId:previous?.lastTaskId || null,lastRunAt:previous?.lastRunAt || null,error:null})
   }
@@ -59,7 +59,7 @@ export class ScheduleService {
         if (value.runsToday>=value.maxRunsPerDay || (this.store.one('SELECT runs FROM schedule_daily_budget WHERE day=?',day)?.runs || 0)>=24) {value.nextAt=(day+1)*DAY;this.save(value);return}
         const task=this.harness.create({message:value.message,modelProfile:value.binding.profile,mailboxIds:value.binding.mailboxIds,
           connectorIds:value.binding.connectorIds,readOnly:true,allowHosted:false,priority:'background',timeZone:value.timeZone,
-          conversationId:value.conversationId,authorizationSession:value.authorizationSession})
+          authorizationSession:value.authorizationSession})
         this.store.rows('INSERT INTO schedule_daily_budget VALUES (?,1) ON CONFLICT(day) DO UPDATE SET runs=runs+1',day)
         this.store.rows('DELETE FROM schedule_daily_budget WHERE day<?',day-31)
         value.lastTaskId=task.taskId;value.lastRunAt=this.now();value.runsToday++;value.error=null

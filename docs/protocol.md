@@ -18,7 +18,7 @@ Task、邮箱操作、记忆、定时任务等命令发到 `POST /v1/commands`�
 | `mailMessageId` | Maco 索引分配的稳定邮件 ID；与 provider ID 和 RFC Message-ID 区分 |
 | `draftId` | 服务商草稿 ID；Gmail 的 draft ID 与 message ID 不同 |
 | `seq` | 该用户 DO 的持久事件序号，多端回放游标 |
-| `conversationId` | UI 聊天分组，默认 `primary`；同一聊天可包含多个 Task |
+| `conversationId` | 历史客户端可以继续传入此字段。服务端忽略此字段。 |
 | `assetId` / `executionId` | 私有文件与托管子任务；不是公开下载 URL |
 | `interactionId` / `expectedVersion` | 等待用户输入的问题及回答版本；不代表操作审批 |
 | `generation` | 账户生命周期水位；reset / delete 会使旧请求与导出游标失效 |
@@ -60,7 +60,6 @@ API key / baseUrl 更新使连接 epoch 增加，旧任务不能继续使用旧�
   "type": "task.create",
   "message": "找出本周需要我回复的邮件，给我邮件出处。",
   "mailboxIds": ["MAIL_CONNECTION_ID"],
-  "conversationId": "primary",
   "timeZone": "Asia/Shanghai",
   "modelProfile": {
     "provider": "anthropic",
@@ -71,7 +70,7 @@ API key / baseUrl 更新使连接 epoch 增加，旧任务不能继续使用旧�
 }
 ```
 
-响应包含 accepted、taskId、runId、taskVersion。模型名需替换为实际 API 账户可用模型。时区省略为 UTC，priority 可为 foreground / background。`mailboxIds` 与 `connectorIds` 各最多 20 个；`assetIds` 新输入最多 4 个，全部可省略，支持纯聊天 / 文件 / MCP 任务。旧单值字段 `mailboxId` 仍接受，和数组同时提供时必须一致。多邮箱工具调用必须指定任务授权范围内的 mailboxId。
+响应包含 accepted、taskId、runId、taskVersion。模型名需替换为实际 API 账户可用模型。时区省略为 UTC，priority 可为 foreground / background。`mailboxIds` 与 `connectorIds` 各最多 20 个；`assetIds` 新输入最多 4 个，全部可省略，支持独立模型、文件和 MCP 任务。旧单值字段 `mailboxId` 仍接受，和数组同时提供时必须一致。多邮箱工具调用必须指定任务授权范围内的 mailboxId。
 
 `readOnly:true` 移除邮箱写工具和需要审批 / 写入的 MCP 工具。`allowHosted:true` 仅在运营方已配置托管执行器时开放委派。Task 创建时固定资源范围与 epoch；后续 `task.steer` 传 `taskId,taskVersion,message` 和可选 `modelProfile` 创建新 Run，保留已有资源范围，不支持通过 steer 任意扩大连接或附件列表。`task.cancel` 传 taskId 与当前 taskVersion。needs_review 任务需先核对外部操作。
 
@@ -79,7 +78,7 @@ UI 可以保持一个个人助理入口或统一聊天时间线；相关追问�
 
 ### 3.1. 时间线、交互与待办
 
-`GET /v1/conversations` 列出聊天分组；`GET /v1/conversations/{conversationId}/messages?before=…` 返回跨 Task 的公开消息、taskId、nextBefore 与 snapshotCursor，每页最多 100 条。消息历史分页游标与事件 seq 不可混用；Task 详情仍从 `/v1/tasks/{id}` 取得。
+旧聊天列表和跨任务消息时间线已退役，两个入口均返回 HTTP 410。单个任务的记录仍可通过 `GET /v1/tasks/{id}` 读取。
 
 模型调用 `ask_user` 后，Task 进入 waiting_user，释放模型槽。`GET /v1/interactions?waiting=1&before=…` 返回问题、fields 与 version。任一设备可发送 `interaction.respond` 命令，包含 `interactionId,expectedVersion,answer`；无字段问题的 answer 是字符串，有字段时是按 field.id 填写的对象。当前回答版本只能受理一次；任务已取消或换 Run 时旧问题不能再答。回答问题不会批准任何邮箱 / MCP 写操作。
 
@@ -403,7 +402,6 @@ parser 为 `auto / local / cloudflare / deepseek`。auto 对文本用本地解�
   "intervalMinutes": 1440,
   "maxRunsPerDay": 1,
   "timeZone": "Asia/Shanghai",
-  "conversationId": "primary",
   "enabled": true
 }
 ```
@@ -463,7 +461,7 @@ delete 清理本后端的凭据、会话、索引、分析、记忆、资产及�
 
 生命周期先持久递增 generation 并阻止新工作，再等待在途任务、R2 上传 / 解析、托管和通知清理完成。状态 / 清理接口在正常任务被隔离时仍可用。已有异步请求不能在重置后重新写回旧数据；未确认的外部结果会保留最小 uncertainty / 幂等墓碑，默认清理超时后 blocked，不能假报“全部删除”。
 
-export 只导出有界公开投影，排除密钥、OAuth token、私有 providerState 和完整工具 payload；不包含资产原始字节，需在删除前另外下载。分页有初始行上界和 generation 检查，截断记录明确标记；它不是旧系统迁移器或可直接恢复的完整备份。reset / delete 使旧导出游标失效。完成 reset 后客户端重新拉 snapshot / timeline，清除旧本地投影，不继续套用旧聊天分页。
+export 只导出有界公开投影，排除密钥、OAuth token、私有 providerState 和完整工具 payload；不包含资产原始字节，需在删除前另外下载。分页有初始行上界和 generation 检查，截断记录明确标记；它不是旧系统迁移器或可直接恢复的完整备份。reset / delete 使旧导出游标失效。完成 reset 后客户端重新拉 snapshot，清除旧本地投影。
 
 ## 14. HTTP 路由总表
 
@@ -477,7 +475,7 @@ export 只导出有界公开投影，排除密钥、OAuth token、私有 provide
 | GET | `/v1/snapshot`、`/v1/events`、`/v1/socket`（WebSocket） |
 | GET | `/v1/tasks`、`/v1/tasks/{taskId}`、`/v1/pending` |
 | GET | `/v1/operations`、`/v1/operations/{operationId}` |
-| GET | `/v1/conversations`、`/v1/conversations/{conversationId}/messages` |
+| GET（已退役，410） | `/v1/conversations`、`/v1/conversations/{conversationId}/messages` |
 | GET | `/v1/interactions`、`/v1/work-items`、`/v1/schedules`、`/v1/sessions`、`/v1/usage` |
 | GET | `/v1/connections` |
 | POST | `/v1/connections/model`、`/v1/connections/oauth/start`、`/v1/connections/oauth/complete` |

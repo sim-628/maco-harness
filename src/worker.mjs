@@ -96,6 +96,8 @@ export default {
       origin = browserOrigin(request,env)
       if (request.method === 'OPTIONS') return preflight(request,origin)
       if (url.pathname === '/health' && request.method === 'GET') return cors(json({service:'maco-harness',protocolVersion:1}),origin)
+      if (url.pathname === '/v1/conversations' || url.pathname.startsWith('/v1/conversations/'))
+        return cors(json({error:'conversations_retired'},410),origin)
       requireThat(url.pathname.startsWith('/v1/'),'not_found',404)
       const headers = new Headers(request.headers)
       if (url.pathname === '/v1/socket' && !headers.has('Authorization')) {
@@ -315,13 +317,6 @@ export class MacoAgent extends DurableObject {
         }
         const parse=/^\/v1\/asset-parses\/([\w-]+)$/.exec(path)
         if (parse) return json({job:service.assets.parseJob(parse[1])})
-        if (path === '/v1/conversations') {
-          const rows=service.store.rows(`SELECT COALESCE(json_extract(data,'$.conversationId'),'primary') AS id,
-            MAX(json_extract(data,'$.updatedAt')) AS updatedAt,COUNT(*) AS taskCount FROM tasks GROUP BY 1 ORDER BY updatedAt DESC LIMIT 100`)
-          return json({conversations:rows.length ? rows : [{id:'primary',taskCount:0}]})
-        }
-        const conversation=/^\/v1\/conversations\/([\w.@:-]+)\/messages$/.exec(path)
-        if (conversation) return json(service.timeline({conversationId:conversation[1],before:numberParam(url,'before',Number.MAX_SAFE_INTEGER)}))
         if (path === '/v1/memory') return json(service.memory.list({includeDeleted:url.searchParams.get('deleted')==='1',limit:numberParam(url,'limit',200)}))
         if (path === '/v1/memory/context') return json(service.memory.context(url.searchParams.get('taskId') || '',{query:url.searchParams.get('query') || undefined}))
         if (path === '/v1/mail/messages') return json(await service.mailUI.list({mailboxId:url.searchParams.get('mailboxId'),
