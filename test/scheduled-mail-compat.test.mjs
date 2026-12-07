@@ -12,7 +12,7 @@ const {default:worker,MacoAgent} = await import('../src/worker.mjs')
 
 const origin = 'https://harness.example'
 const issuer = 'https://identity.example/auth/v1'
-const cloudEndpoint = 'https://maco-agent-cloud.zhengpushen.workers.dev/v1/chat'
+const cloudEndpoint = 'https://maco-agent-cloud.macomail.workers.dev/v1/chat'
 const owner = '06f4be0c-7a37-4fc6-9e98-d454d38d56bc'
 const session = '19ed9bd6-b394-4fd1-a8a9-6bc11a603337'
 

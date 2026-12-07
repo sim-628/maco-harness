@@ -1,6 +1,6 @@
 import {withDeadline} from './deadline.mjs'
 
-const endpoint = 'https://maco-agent-cloud.zhengpushen.workers.dev/v1/chat'
+const endpoint = 'https://maco-agent-cloud.macomail.workers.dev/v1/chat'
 const actions = new Set(['scheduledMailCreate','scheduledMailList','scheduledMailCancel','scheduledMailUpdate'])
 const maxBodyBytes = 16 * 1024 * 1024
 
