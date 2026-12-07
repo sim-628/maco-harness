@@ -52,7 +52,8 @@
   ],
   "r2_buckets": [
     {
-      "binding": "ASSETS"
+      "binding": "ASSETS",
+      "bucket_name": "maco-harness-assets"
     }
   ],
   "ai": {
