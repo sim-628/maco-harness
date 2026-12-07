@@ -4,6 +4,7 @@
   "main": "src/worker.mjs",
   "compatibility_date": "2026-11-18",
   "keep_vars": true,
+  "preview_urls": false,
   "observability": {
     "enabled": true,
     "redact_query_string": true,
